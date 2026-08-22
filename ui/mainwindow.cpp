@@ -759,11 +759,21 @@ void MainWindow::onResolutionChange(const int& width, const int& height, const f
     GlobalVar::instance().setInputWidth(width);
     GlobalVar::instance().setInputHeight(height);
     GlobalVar::instance().setInputFps(fps);
+    // The capture resolution must follow the input signal, but the capture
+    // FRAME RATE is the user's choice (Preferences -> Video, stored as
+    // video/fps): sampling a 60 Hz input at 10 or 30 fps is exactly what a
+    // CPU-constrained or console-monitoring setup wants. This used to copy
+    // the input's refresh rate over that preference on every timing report
+    // (start-up, every device switch), so the preference never took effect.
+    // This holds in "signal" capture mode too: there only the size follows the
+    // target, and its rate says nothing about what the capture bridge streams.
     GlobalVar::instance().setCaptureWidth(width);
     GlobalVar::instance().setCaptureHeight(height);
-    GlobalVar::instance().setCaptureFps(fps);
+    const int captureFps = GlobalVar::instance().getCaptureFps() > 0
+                               ? GlobalVar::instance().getCaptureFps()
+                               : static_cast<int>(fps);
     m_statusBarManager->setInputResolution(width, height, fps, pixelClk);
-    m_statusBarManager->setCaptureResolution(width, height, fps);
+    m_statusBarManager->setCaptureResolution(width, height, captureFps);
 
     // In "signal" capture mode the capture must follow the mode the target sends.
     // The mode is only known once this report arrives, which is after the camera
